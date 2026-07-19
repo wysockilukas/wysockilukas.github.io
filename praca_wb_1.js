@@ -45,9 +45,9 @@ function createLegend() {
 }
 
 function createIcon(type, nowy) {
-    let nowy_klasa
+    let nowy_klasa = '';
     if (nowy) {
-        nowy_klasa = 'icon_new'
+        nowy_klasa = 'icon_new';
     }
     return L.divIcon({
         className: `custom-icon icon-${type} ${nowy_klasa}`,
@@ -85,7 +85,7 @@ function displayMarkers(filteredData, map, markers) {
             glb_marker_modals[id_marker] = modal_html;
     
             marker.on('click', function() {
-                modalContent.innerHTML = modal_html;
+                document.getElementById('modalContent').innerHTML = modal_html;
                 $('#infoModal').modal('show');
             });
         }
@@ -162,7 +162,9 @@ function populateTable(data, map) {
             showOnMapIcon.title = 'Pokaż na mapie';
             
             const showOnMapBtn = document.createElement('button');
+            showOnMapBtn.type = 'button';
             showOnMapBtn.className = 'icon-button';
+            showOnMapBtn.setAttribute('aria-label', `Pokaż na mapie: ${item.urzad}`);
             showOnMapBtn.appendChild(showOnMapIcon);
             showOnMapBtn.addEventListener('click', () => {
                 map.setView(item.wspolrzedne, 15);
@@ -179,8 +181,6 @@ function populateTable(data, map) {
 document.addEventListener("DOMContentLoaded", function() {
     const map = initializeMap();
     
-    const modalContent = document.getElementById('modalContent');
-
     let markers = L.layerGroup().addTo(map);
 
     L.marker([52.2225747, 20.9401911], { icon: createIcon('dom') }).addTo(map);
@@ -201,5 +201,9 @@ document.addEventListener("DOMContentLoaded", function() {
         populateTable(prepareTableData(filteredData), map);
 
 
+    }).catch(error => {
+        console.error('Nie udało się pobrać danych mapy:', error);
+        const tableBody = document.getElementById('table-body');
+        tableBody.innerHTML = '<div class="table-state">Nie udało się pobrać danych. Odśwież stronę lub spróbuj ponownie później.</div>';
     });
 });
