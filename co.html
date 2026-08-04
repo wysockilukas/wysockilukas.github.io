@@ -1,0 +1,225 @@
+Wklej poniższy prompt do Copilota w pracy i uzupełnij sekcję „Informacje o maszynie”.
+
+```text
+Obraz OCI jest już pobrany lokalnie do Podmana na maszynie Red Hat Linux. Nie pobieraj obrazu ponownie, nie buduj go i nie instaluj żadnych pakietów.
+
+Nazwa obrazu:
+
+docker.io/lukaszwysocki/ovisocr2-offline:0.1-cpu-vllm0.22.1
+
+Chcę uruchomić lokalny, całkowicie offline test OCR jednej strony dokumentu PDF. Najpierw przeanalizuj podane informacje o maszynie i przygotuj dokładne polecenia dostosowane do Red Hat Linux, Podmana, dostępnej pamięci, liczby rdzeni, rootless/rootful Podmana i SELinux.
+
+Nie zakładaj dostępu do internetu. Kontener podczas działania musi mieć `--network none`. Nie wolno mu łączyć się z Hugging Face, Docker Hub ani żadnym innym zewnętrznym hostem.
+
+## Informacje o maszynie w pracy
+
+Tutaj wkleję wyniki lub opis maszyny:
+
+- wersja Red Hat:
+- wersja Podmana:
+- rootless czy rootful:
+- architektura CPU:
+- model CPU:
+- liczba rdzeni/wątków dostępnych dla kontenera:
+- obsługiwane instrukcje CPU, szczególnie AVX2/AVX512/BF16:
+- ilość RAM:
+- ilość wolnego miejsca:
+- stan SELinux:
+- katalog z dokumentami wejściowymi:
+- katalog na wyniki:
+- nazwa testowego PDF:
+- ograniczenia bezpieczeństwa lub limity kontenerów:
+
+Jeżeli którejś informacji brakuje, najpierw podaj niedestrukcyjne polecenia diagnostyczne, np. `cat /etc/redhat-release`, `podman version`, `podman info`, `podman image inspect`, `uname -m`, `lscpu`, `free -h`, `df -h` i `getenforce`. Nie wykonuj zmian administracyjnych.
+
+## Co znajduje się w obrazie
+
+To jest kompletny obraz offline. Zawiera:
+
+- bazowy obraz `vllm/vllm-openai-cpu:v0.22.1-x86_64`,
+- lokalne wagi OvisOCR2,
+- kod klienta Python `ovis_lab`,
+- PyMuPDF 1.28.0,
+- Pillow 12.3.0,
+- httpx 0.28.1,
+- pytest 9.1.1,
+- wszystkie pliki tokenizera i konfiguracji modelu,
+- lokalny prompt OCR.
+
+Nie potrzeba osobnego obrazu vLLM ani plików z Hugging Face.
+
+Ważne ścieżki wewnątrz obrazu:
+
+- model: `/opt/ovis/model`
+- projekt: `/opt/ovis/project`
+- kod Python: `/opt/ovis/project/src`
+- konfiguracja: `/opt/ovis/project/configs/baseline.json`
+- prompt: `/opt/ovis/project/prompts/ovisocr2_official.txt`
+- katalog wyników: `/opt/ovis/project/runs`
+- dokumenty wejściowe mają być montowane do `/input`
+
+Obraz ma już ustawione:
+
+- `HF_HUB_OFFLINE=1`
+- `TRANSFORMERS_OFFLINE=1`
+- `HF_DATASETS_OFFLINE=1`
+- `HF_HOME=/opt/ovis/hf-cache`
+- `PYTHONPATH=/opt/ovis/project/src`
+
+ENTRYPOINT obrazu to:
+
+vllm serve
+
+## Potwierdzona konfiguracja testowa CPU
+
+Na domowej maszynie obraz został poprawnie przetestowany przy następujących parametrach:
+
+- około 6 vCPU,
+- około 31 GB RAM dostępnego dla kontenera,
+- `VLLM_CPU_KVCACHE_SPACE=4`,
+- `VLLM_CPU_NUM_OF_RESERVED_CPU=1`,
+- `VLLM_HOST_IP=127.0.0.1`,
+- `--shm-size=4g`,
+- `--dtype bfloat16`,
+- `--max-model-len 24576`,
+- `--max-num-seqs 1`,
+- `--enforce-eager`,
+- `--skip-mm-profiling`,
+- API nasłuchujące tylko na `127.0.0.1:8000`,
+- kontener uruchomiony z `--network none`,
+- bez publikowania portu na hoście.
+
+Przetestowane argumenty serwera:
+
+/opt/ovis/model
+--served-model-name OvisOCR2
+--host 127.0.0.1
+--port 8000
+--dtype bfloat16
+--max-model-len 24576
+--max-num-seqs 1
+--enforce-eager
+--skip-mm-profiling
+
+Nie używaj opcji GPU:
+
+- `--gpus`
+- `--gpu-memory-utilization`
+- `--gdn-prefill-backend triton`
+
+Nie dodawaj `--privileged`, `--network host`, mapowania portu, montowania socketu Podmana/Dockera ani `seccomp=unconfined`, chyba że najpierw wyjaśnisz konkretny problem i otrzymasz wyraźną zgodę.
+
+## SELinux i montowanie katalogów
+
+To jest Red Hat, dlatego uwzględnij SELinux przy bind mountach Podmana.
+
+Preferuj montowanie całego katalogu wejściowego tylko do odczytu oraz oddzielnego katalogu wyników. Dobierz bezpiecznie `:Z` albo `:z`:
+
+- wejście: hostowy katalog → `/input`, tylko do odczytu,
+- wyniki: hostowy katalog → `/opt/ovis/project/runs`, z prawem zapisu.
+
+Wyjaśnij, dlaczego wybierasz `:Z` albo `:z`. Nie wyłączaj globalnie SELinux.
+
+Sprawdź także, czy rootless Podman będzie mógł zapisywać do hostowego katalogu wyników. Nie zmieniaj rekurencyjnie właściciela szerokich katalogów. Jeśli trzeba, zaproponuj bezpieczne rozwiązanie ograniczone wyłącznie do katalogu wyników.
+
+## Wymagany sposób komunikacji
+
+Kontener ma działać z `--network none`, więc nie publikuj portu 8000. Klient Python ma być uruchamiany wewnątrz tego samego kontenera przez:
+
+podman exec
+
+Klient połączy się z vLLM przez:
+
+http://127.0.0.1:8000/v1
+
+## Test, który ma zostać wykonany
+
+Najpierw przygotuj:
+
+1. kontrolę lokalnej obecności i architektury obrazu,
+2. katalog wejściowy i katalog wyników,
+3. dokładne polecenie `podman run`,
+4. obserwowanie logów,
+5. sprawdzenie `/v1/models`,
+6. szybki test pierwszej strony,
+7. sprawdzenie artefaktów,
+8. zatrzymanie i ponowne uruchomienie kontenera,
+9. diagnostykę typowych problemów.
+
+Pierwszy test ma dotyczyć wyłącznie pierwszej strony jednego PDF.
+
+Polecenie klienta powinno odpowiadać:
+
+python3 -m ovis_lab run /input/NAZWA_PLIKU.pdf
+  --pages 1
+  --dpi 200
+  --config configs/baseline.json
+  --max-pixels 2073600
+  --max-tokens 1024
+  --role warmup
+  --label cpu-offline-smoke-test
+
+Po udanym krótkim teście podaj osobne polecenie pełniejszego testu z:
+
+- `--max-pixels 2073600`
+- `--max-tokens 4096`
+- `--role measured`
+- inną etykietą przebiegu.
+
+Nie uruchamiaj całego dokumentu.
+
+## Wynik wcześniejszego testu referencyjnego
+
+Na domowej maszynie pierwsza strona dokumentu 1653 × 2337 pikseli przy ograniczeniu `max_pixels=2073600` dała:
+
+- start serwera: około 90 sekund,
+- request: 763,8 sekundy,
+- TTFT: 75,8 sekundy,
+- generowanie: 688 sekund,
+- prompt tokens: 2088,
+- completion tokens: 1221,
+- około 1,77 tokena/s,
+- `finish_reason=stop`,
+- niepusty Markdown,
+- status przebiegu `completed`.
+
+Nie traktuj tych czasów jako gwarancji — oszacuj je ponownie na podstawie CPU w pracy.
+
+## Akceptowalne ostrzeżenia
+
+W poprzednim teście pojawiały się ostrzeżenia:
+
+- brak aktywnego sterownika Triton,
+- fallback z oneDNN linear do torch linear,
+- `get_mempolicy: Operation not permitted`,
+- `numa_migrate_pages failed`,
+- nazwa metryki `GPU KV cache usage` mimo backendu CPU.
+
+Nie były krytyczne. Serwer poprawnie uruchomił API i zakończył OCR.
+
+Nie ignoruj jednak:
+
+- OOM,
+- zatrzymania kontenera,
+- braku `Application startup complete`,
+- błędów odczytu modelu,
+- błędów AVX/illegal instruction,
+- błędów zapisu do katalogu wyników,
+- prób połączenia z internetem.
+
+## Oczekiwany format odpowiedzi
+
+Najpierw oceń zgodność maszyny na podstawie przekazanych informacji.
+
+Następnie przygotuj instrukcję krok po kroku z dokładnymi poleceniami Bash dla Red Hat i Podmana. Polecenia mają być gotowe do skopiowania, ale używaj jasno nazwanych zmiennych, np.:
+
+- `OVIS_IMAGE`
+- `OVIS_INPUT_DIR`
+- `OVIS_RUNS_DIR`
+- `OVIS_PDF`
+- `OVIS_CONTAINER`
+
+Przed `podman run` pokaż polecenia weryfikujące, że wszystkie ścieżki wskazują wyłącznie na zamierzone katalogi.
+
+Nie pobieraj niczego, nie instaluj pakietów, nie modyfikuj obrazu i nie zakładaj dostępu do sieci. Jeżeli konfiguracja maszyny okaże się niewystarczająca albo niezgodna, wyjaśnij dokładną przyczynę zamiast proponować obchodzenie zabezpieczeń.
+```
