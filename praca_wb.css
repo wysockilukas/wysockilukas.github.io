@@ -328,6 +328,11 @@ h2 {
     font-weight: 700;
 }
 
+.score-empty {
+    color: var(--muted);
+    font-weight: 600;
+}
+
 .icon-button {
     display: inline-grid;
     place-items: center;

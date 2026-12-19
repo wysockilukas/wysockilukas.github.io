@@ -16,7 +16,12 @@
         <div>
             <p class="eyebrow">Warszawa · oferty publiczne</p>
             <h1 id="page-title">Mapa ofert pracy w budżetówce</h1>
-            <p class="hero-description">Przeglądaj aktualne nabory i instytucje kultury na mapie, a potem szybko przejdź do szczegółów wybranej oferty.</p>
+            <p class="hero-description">
+                Aktualne ogłoszenia ze służby cywilnej
+                (<a href="https://rekrutacje.gov.pl" target="_blank" rel="noopener noreferrer">rekrutacje.gov.pl</a>)
+                oraz z instytucji kultury
+                (<a href="https://pracujwkulturze.nck.pl/praca/" target="_blank" rel="noopener noreferrer">pracujwkulturze.nck.pl</a>).
+            </p>
         </div>
         <div class="hero-badge" aria-label="Legenda: nowe oferty są wyróżnione obramowaniem">
             <i class="fas fa-star" aria-hidden="true"></i>
@@ -29,15 +34,15 @@
     </section>
 
     <section class="legend-card" aria-label="Filtry kategorii markerów">
-        <div class="legend-title">Kategorie markerów</div>
+        <div class="legend-title">Źródła ofert</div>
         <div class="legend" aria-live="polite">
             <div class="legend-item">
-                <img src="https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png" alt="Nabory" class="legend-icon">
-                Nabory
+                <i class="icona_legendy fas licon fa-map-marker-alt icon_color_blue" aria-hidden="true"></i>
+                <span>Służba cywilna (rekrutacje.gov.pl)</span>
             </div>
             <div class="legend-item">
-                <img src="https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-gold.png" alt="Kultura" class="legend-icon">
-                Kultura
+                <i class="icona_legendy fas licon fa-map-marker-alt icon_color_yellow" aria-hidden="true"></i>
+                <span>Pracuj w Kulturze (NCK)</span>
             </div>
         </div>
     </section>
@@ -46,18 +51,21 @@
         <div class="table-toolbar">
             <div>
                 <p class="eyebrow">Lista ofert</p>
-                <h2 id="table-title">Szczegóły naborów</h2>
+                <h2 id="table-title">Aktualne ogłoszenia</h2>
             </div>
-            <p class="table-hint"><i class="fas fa-info-circle" aria-hidden="true"></i> Kliknij ikonę, aby przybliżyć lokalizację na mapie.</p>
+            <p class="table-hint" id="table-status-hint">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                Kliknij ikonę, aby przybliżyć lokalizację na mapie.
+            </p>
         </div>
         <div class="table-scroll" role="region" aria-label="Tabela ofert pracy" tabindex="0">
             <div id="table-header" role="row">
-                <div class="table-cell" role="columnheader">Urząd</div>
-                <div class="table-cell" role="columnheader">Dział</div>
+                <div class="table-cell" role="columnheader">Urząd / Obszar</div>
+                <div class="table-cell" role="columnheader">Dział / Instytucja</div>
                 <div class="table-cell" role="columnheader">Stanowisko</div>
                 <div class="table-cell" role="columnheader">Ważne do</div>
-                <div class="table-cell" role="columnheader">LLM score</div>
-                <div class="table-cell" role="columnheader">LLM score 2</div>
+                <div class="table-cell" role="columnheader">Dopasowanie</div>
+                <div class="table-cell" role="columnheader">Warunki</div>
                 <div class="table-cell" role="columnheader">Mapa</div>
             </div>
             <div id="table-body" aria-live="polite">
