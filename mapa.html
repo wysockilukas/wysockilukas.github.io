@@ -2,71 +2,106 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mapa ofert pracy w Warszawie</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Oferty pracy · Warszawa</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="praca_wb.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
 </head>
-<body>
+<body data-mobile-view="list">
 
 <main class="mapa-page">
-    <section class="hero-panel" aria-labelledby="page-title">
-        <div>
-            <p class="eyebrow">Warszawa · oferty publiczne</p>
-            <h1 id="page-title">Mapa ofert pracy w budżetówce</h1>
-            <p class="hero-description">
-                Aktualne ogłoszenia ze służby cywilnej
-                (<a href="https://rekrutacje.gov.pl" target="_blank" rel="noopener noreferrer">rekrutacje.gov.pl</a>)
-                oraz z instytucji kultury
-                (<a href="https://pracujwkulturze.nck.pl/praca/" target="_blank" rel="noopener noreferrer">pracujwkulturze.nck.pl</a>).
-            </p>
+    <!-- Kompaktowy, przyklejony pasek nawigacji i filtrów -->
+    <header class="controls-bar" aria-label="Filtry i nawigacja">
+        <!-- Przełącznik Lista / Mapa (widoczny na telefonie) -->
+        <div class="mobile-tabs" role="tablist" aria-label="Widok">
+            <button type="button" class="tab-btn active" data-view="list" role="tab" aria-selected="true">
+                <i class="fas fa-list" aria-hidden="true"></i>
+                <span>Oferty</span>
+                <span class="tab-count" id="tab-list-count">0</span>
+            </button>
+            <button type="button" class="tab-btn" data-view="map" role="tab" aria-selected="false">
+                <i class="fas fa-map-marked-alt" aria-hidden="true"></i>
+                <span>Mapa</span>
+                <span class="tab-count" id="tab-map-count">0</span>
+            </button>
         </div>
-        <div class="hero-badge" aria-label="Legenda: nowe oferty są wyróżnione obramowaniem">
-            <i class="fas fa-star" aria-hidden="true"></i>
-            <span>Nowe oferty są wyróżnione na mapie i w tabeli</span>
-        </div>
-    </section>
 
-    <section class="map-card" aria-label="Interaktywna mapa ofert pracy">
+        <!-- Źródła (pigułki w jednej linii) -->
+        <div class="source-chips" role="group" aria-label="Źródła ofert">
+            <button type="button" class="chip-btn active" data-source="nabory" aria-pressed="true">
+                <span class="dot dot-nabory" aria-hidden="true"></span>
+                <span>Służba</span>
+                <span class="chip-count" id="count-nabory">0</span>
+            </button>
+            <button type="button" class="chip-btn active" data-source="kultura" aria-pressed="true">
+                <span class="dot dot-kultura" aria-hidden="true"></span>
+                <span>Kultura</span>
+                <span class="chip-count" id="count-kultura">0</span>
+            </button>
+            <button type="button" class="chip-btn chip-new" id="filter-new-btn" aria-pressed="false">
+                <i class="fas fa-star" aria-hidden="true"></i>
+                <span>Nowe</span>
+                <span class="chip-count" id="count-new">0</span>
+            </button>
+        </div>
+
+        <!-- Filtry ocen i sortowanie (1 zwarty wiersz) -->
+        <div class="score-filters">
+            <label class="filter-field">
+                <span>Dop. ≥</span>
+                <select id="filter-min-s1" aria-label="Minimalne dopasowanie">
+                    <option value="0">0</option>
+                    <option value="30">30</option>
+                    <option value="40">40</option>
+                    <option value="50">50</option>
+                    <option value="60">60</option>
+                    <option value="70">70</option>
+                    <option value="80">80</option>
+                </select>
+            </label>
+            <label class="filter-field">
+                <span>War. ≥</span>
+                <select id="filter-min-s2" aria-label="Minimalne warunki pracy">
+                    <option value="0">0</option>
+                    <option value="20">20</option>
+                    <option value="30">30</option>
+                    <option value="40">40</option>
+                    <option value="50">50</option>
+                    <option value="60">60</option>
+                    <option value="70">70</option>
+                </select>
+            </label>
+            <label class="filter-field filter-sort">
+                <span>Sort:</span>
+                <select id="sort-by" aria-label="Sortowanie ofert">
+                    <option value="best">Najlepsze</option>
+                    <option value="s1">Dopasowanie ↓</option>
+                    <option value="s2">Warunki ↓</option>
+                    <option value="date">Termin ↑</option>
+                </select>
+            </label>
+        </div>
+    </header>
+
+    <!-- Mapa (na telefonie ukryta w zakładce Mapa, na desktopie zawsze widoczna) -->
+    <section class="map-card" id="map-section" aria-label="Interaktywna mapa ofert pracy">
         <div id="map"></div>
     </section>
 
-    <section class="legend-card" aria-label="Filtry kategorii markerów">
-        <div class="legend-title">Źródła ofert</div>
-        <div class="legend" aria-live="polite">
-            <div class="legend-item">
-                <i class="icona_legendy fas licon fa-map-marker-alt icon_color_blue" aria-hidden="true"></i>
-                <span>Służba cywilna (rekrutacje.gov.pl)</span>
-            </div>
-            <div class="legend-item">
-                <i class="icona_legendy fas licon fa-map-marker-alt icon_color_yellow" aria-hidden="true"></i>
-                <span>Pracuj w Kulturze (NCK)</span>
-            </div>
-        </div>
-    </section>
-
-    <section id="table-container" aria-labelledby="table-title">
-        <div class="table-toolbar">
-            <div>
-                <p class="eyebrow">Lista ofert</p>
-                <h2 id="table-title">Aktualne ogłoszenia</h2>
-            </div>
-            <p class="table-hint" id="table-status-hint">
-                <i class="fas fa-info-circle" aria-hidden="true"></i>
-                Kliknij ikonę, aby przybliżyć lokalizację na mapie.
-            </p>
-        </div>
-        <div class="table-scroll" role="region" aria-label="Tabela ofert pracy" tabindex="0">
+    <!-- Lista ofert (na telefonie karty bez przewijania w bok, na desktopie tabela) -->
+    <section id="table-container" aria-label="Lista ofert pracy">
+        <div class="table-status-bar" id="table-status-bar" aria-live="polite">Ładowanie ofert…</div>
+        <div class="table-scroll" role="region" aria-label="Oferty pracy">
             <div id="table-header" role="row">
+                <div class="table-cell" role="columnheader">Stanowisko</div>
+                <div class="table-cell" role="columnheader">Dop.</div>
+                <div class="table-cell" role="columnheader">War.</div>
                 <div class="table-cell" role="columnheader">Urząd / Obszar</div>
                 <div class="table-cell" role="columnheader">Dział / Instytucja</div>
-                <div class="table-cell" role="columnheader">Stanowisko</div>
                 <div class="table-cell" role="columnheader">Ważne do</div>
-                <div class="table-cell" role="columnheader">Dopasowanie</div>
-                <div class="table-cell" role="columnheader">Warunki</div>
-                <div class="table-cell" role="columnheader">Mapa</div>
+                <div class="table-cell" role="columnheader">Akcje</div>
             </div>
             <div id="table-body" aria-live="polite">
                 <div class="table-state">Ładowanie ofert…</div>
@@ -75,19 +110,17 @@
     </section>
 </main>
 
-<!-- Modal -->
+<!-- Modal szczegółów oferty -->
 <div class="modal fade" id="infoModal" tabindex="-1" role="dialog" aria-labelledby="infoModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="infoModalLabel">Informacje o stanowisku</h5>
+        <h5 class="modal-title" id="infoModalLabel">Szczegóły oferty</h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Zamknij">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-      <div class="modal-body" id="modalContent">
-        <!-- Content will be filled dynamically -->
-      </div>
+      <div class="modal-body" id="modalContent"></div>
     </div>
   </div>
 </div>
